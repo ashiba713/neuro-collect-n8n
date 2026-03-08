@@ -1,0 +1,440 @@
+{
+  "project": {
+    "name": "NeuroCollect",
+    "version": "1.0.0-scaffold",
+    "purpose": "Centralized AI-enabled debt collection agency (DCA) management platform that automates case creation, prioritization, allocation, tracking, and resolution with real-time dashboards and analytics.",
+    "tech_stack": {
+      "backend": "Flask",
+      "frontend": "HTML/CSS/JavaScript (basic UI)",
+      "database": {
+        "default": "SQLite",
+        "swappable": true,
+        "adapters": ["PostgreSQL", "MySQL", "SQL Server"]
+      },
+      "automation_orchestration": "n8n",
+      "ai_logic_phase_1": "Rule-based prioritization and allocation scoring",
+      "ai_logic_phase_2_optional": "ML-based recovery prediction and next-best-action recommendations"
+    }
+  },
+  "core_features": {
+    "case_ingestion_and_storage": {
+      "supported_sources": [
+        "Manual UI form",
+        "CSV upload",
+        "API ingestion",
+        "Future: ERP/CRM webhook"
+      ],
+      "required_fields": [
+        "customer_name",
+        "customer_contact",
+        "account_number",
+        "amount_due",
+        "due_date",
+        "days_past_due",
+        "region",
+        "product_type"
+      ],
+      "storage_entities": ["cases", "case_status_history", "agencies", "users", "audit_logs"]
+    },
+    "ai_driven_prioritization_logic": {
+      "strategy": "Weighted rule-based scoring",
+      "score_formula": {
+        "base_score": 0,
+        "weights": {
+          "amount_due": 0.4,
+          "days_past_due": 0.3,
+          "customer_risk_tier": 0.2,
+          "previous_collection_attempts": 0.1
+        },
+        "normalization": "min-max within batch"
+      },
+      "priority_buckets": [
+        {"label": "P1", "range": "80-100", "description": "Critical"},
+        {"label": "P2", "range": "60-79", "description": "High"},
+        {"label": "P3", "range": "40-59", "description": "Medium"},
+        {"label": "P4", "range": "0-39", "description": "Low"}
+      ],
+      "explainability_fields": [
+        "priority_score",
+        "priority_reason_codes",
+        "model_version",
+        "scored_timestamp"
+      ]
+    },
+    "agency_allocation_workflow": {
+      "allocation_factors": [
+        "agency_capacity",
+        "historical_recovery_rate",
+        "region_match",
+        "specialization_match",
+        "active_case_load",
+        "SLA_breach_rate"
+      ],
+      "allocation_modes": ["Auto", "Manual Override"],
+      "auto_allocation_rules": {
+        "max_cases_per_agency": 1000,
+        "exclude_if_sla_breach_rate_gt": 0.25,
+        "prefer_region_match": true,
+        "reallocate_if_unaccepted_hours": 24
+      },
+      "allocation_outputs": [
+        "assigned_agency_id",
+        "assigned_agent_id_optional",
+        "allocation_score",
+        "allocation_reason",
+        "allocation_timestamp"
+      ]
+    },
+    "status_tracking_lifecycle": {
+      "canonical_states": ["Open", "In Progress", "Resolved", "Closed"],
+      "valid_transitions": {
+        "Open": ["In Progress", "Closed"],
+        "In Progress": ["Resolved", "Closed"],
+        "Resolved": ["Closed", "In Progress"],
+        "Closed": []
+      },
+      "tracking_requirements": {
+        "status_change_comment_required": true,
+        "capture_changed_by": true,
+        "capture_changed_at": true,
+        "full_history_immutable": true
+      }
+    },
+    "role_based_access_control": {
+      "roles": {
+        "Admin": {
+          "permissions": [
+            "manage_users",
+            "manage_roles",
+            "view_all_cases",
+            "override_allocation",
+            "configure_rules",
+            "view_all_dashboards",
+            "export_reports"
+          ]
+        },
+        "Operations": {
+          "permissions": [
+            "create_cases",
+            "bulk_ingest_cases",
+            "trigger_prioritization",
+            "assign_or_reassign_cases",
+            "update_case_status",
+            "view_operational_dashboards"
+          ]
+        },
+        "DCA_User": {
+          "permissions": [
+            "view_assigned_cases_only",
+            "update_case_status_assigned_only",
+            "add_remarks",
+            "submit_resolution_proof"
+          ]
+        }
+      },
+      "security_controls": [
+        "JWT-based authentication",
+        "password hashing (bcrypt/argon2)",
+        "endpoint-level authorization decorators",
+        "audit logging for sensitive actions"
+      ]
+    },
+    "future_ml_extensions": {
+      "recovery_prediction": {
+        "target": "probability_of_recovery_within_30_days",
+        "candidate_models": ["XGBoost", "LightGBM", "Logistic Regression baseline"],
+        "feature_groups": [
+          "debtor_profile",
+          "delinquency_pattern",
+          "contactability",
+          "agency_performance",
+          "seasonality"
+        ],
+        "outputs": [
+          "recovery_probability",
+          "recommended_action",
+          "expected_recovery_amount",
+          "confidence_band"
+        ]
+      }
+    }
+  },
+  "database_schema": {
+    "engine": "SQLite",
+    "naming_convention": "snake_case",
+    "tables": {
+      "users": {
+        "columns": [
+          {"name": "id", "type": "INTEGER", "constraints": ["PRIMARY KEY", "AUTOINCREMENT"]},
+          {"name": "full_name", "type": "TEXT", "constraints": ["NOT NULL"]},
+          {"name": "email", "type": "TEXT", "constraints": ["UNIQUE", "NOT NULL"]},
+          {"name": "password_hash", "type": "TEXT", "constraints": ["NOT NULL"]},
+          {"name": "role", "type": "TEXT", "constraints": ["NOT NULL"]},
+          {"name": "agency_id", "type": "INTEGER", "constraints": ["NULLABLE"]},
+          {"name": "is_active", "type": "INTEGER", "constraints": ["DEFAULT 1"]},
+          {"name": "created_at", "type": "TEXT", "constraints": ["NOT NULL"]}
+        ]
+      },
+      "agencies": {
+        "columns": [
+          {"name": "id", "type": "INTEGER", "constraints": ["PRIMARY KEY", "AUTOINCREMENT"]},
+          {"name": "agency_name", "type": "TEXT", "constraints": ["UNIQUE", "NOT NULL"]},
+          {"name": "region", "type": "TEXT", "constraints": ["NOT NULL"]},
+          {"name": "specialization", "type": "TEXT", "constraints": ["NULLABLE"]},
+          {"name": "capacity_limit", "type": "INTEGER", "constraints": ["DEFAULT 1000"]},
+          {"name": "active_case_load", "type": "INTEGER", "constraints": ["DEFAULT 0"]},
+          {"name": "recovery_rate", "type": "REAL", "constraints": ["DEFAULT 0.0"]},
+          {"name": "sla_breach_rate", "type": "REAL", "constraints": ["DEFAULT 0.0"]},
+          {"name": "created_at", "type": "TEXT", "constraints": ["NOT NULL"]}
+        ]
+      },
+      "cases": {
+        "columns": [
+          {"name": "id", "type": "INTEGER", "constraints": ["PRIMARY KEY", "AUTOINCREMENT"]},
+          {"name": "external_case_ref", "type": "TEXT", "constraints": ["UNIQUE", "NULLABLE"]},
+          {"name": "customer_name", "type": "TEXT", "constraints": ["NOT NULL"]},
+          {"name": "customer_contact", "type": "TEXT", "constraints": ["NULLABLE"]},
+          {"name": "account_number", "type": "TEXT", "constraints": ["NOT NULL"]},
+          {"name": "amount_due", "type": "REAL", "constraints": ["NOT NULL"]},
+          {"name": "due_date", "type": "TEXT", "constraints": ["NOT NULL"]},
+          {"name": "days_past_due", "type": "INTEGER", "constraints": ["NOT NULL"]},
+          {"name": "region", "type": "TEXT", "constraints": ["NOT NULL"]},
+          {"name": "product_type", "type": "TEXT", "constraints": ["NULLABLE"]},
+          {"name": "priority_score", "type": "REAL", "constraints": ["DEFAULT 0.0"]},
+          {"name": "priority_bucket", "type": "TEXT", "constraints": ["DEFAULT 'P4'"]},
+          {"name": "assigned_agency_id", "type": "INTEGER", "constraints": ["NULLABLE", "FOREIGN KEY -> agencies.id"]},
+          {"name": "status", "type": "TEXT", "constraints": ["NOT NULL", "DEFAULT 'Open'"]},
+          {"name": "remarks", "type": "TEXT", "constraints": ["NULLABLE"]},
+          {"name": "created_by", "type": "INTEGER", "constraints": ["FOREIGN KEY -> users.id"]},
+          {"name": "created_at", "type": "TEXT", "constraints": ["NOT NULL"]},
+          {"name": "updated_at", "type": "TEXT", "constraints": ["NOT NULL"]}
+        ]
+      },
+      "case_status_history": {
+        "columns": [
+          {"name": "id", "type": "INTEGER", "constraints": ["PRIMARY KEY", "AUTOINCREMENT"]},
+          {"name": "case_id", "type": "INTEGER", "constraints": ["NOT NULL", "FOREIGN KEY -> cases.id"]},
+          {"name": "from_status", "type": "TEXT", "constraints": ["NULLABLE"]},
+          {"name": "to_status", "type": "TEXT", "constraints": ["NOT NULL"]},
+          {"name": "comment", "type": "TEXT", "constraints": ["NULLABLE"]},
+          {"name": "changed_by", "type": "INTEGER", "constraints": ["NOT NULL", "FOREIGN KEY -> users.id"]},
+          {"name": "changed_at", "type": "TEXT", "constraints": ["NOT NULL"]}
+        ]
+      },
+      "audit_logs": {
+        "columns": [
+          {"name": "id", "type": "INTEGER", "constraints": ["PRIMARY KEY", "AUTOINCREMENT"]},
+          {"name": "actor_user_id", "type": "INTEGER", "constraints": ["FOREIGN KEY -> users.id"]},
+          {"name": "action", "type": "TEXT", "constraints": ["NOT NULL"]},
+          {"name": "entity", "type": "TEXT", "constraints": ["NOT NULL"]},
+          {"name": "entity_id", "type": "INTEGER", "constraints": ["NULLABLE"]},
+          {"name": "metadata_json", "type": "TEXT", "constraints": ["NULLABLE"]},
+          {"name": "created_at", "type": "TEXT", "constraints": ["NOT NULL"]}
+        ]
+      }
+    }
+  },
+  "flask_backend_contract": {
+    "base_url": "/api/v1",
+    "endpoints": [
+      {
+        "name": "Create Case",
+        "method": "POST",
+        "path": "/cases",
+        "auth_roles": ["Admin", "Operations"],
+        "request": {
+          "customer_name": "string",
+          "customer_contact": "string",
+          "account_number": "string",
+          "amount_due": "number",
+          "due_date": "YYYY-MM-DD",
+          "days_past_due": "integer",
+          "region": "string",
+          "product_type": "string"
+        },
+        "response": {"case_id": "integer", "status": "Open"}
+      },
+      {
+        "name": "List Cases",
+        "method": "GET",
+        "path": "/cases",
+        "auth_roles": ["Admin", "Operations", "DCA_User"],
+        "query": ["status", "priority_bucket", "agency_id", "page", "page_size"],
+        "response": {"items": "array", "total": "integer"}
+      },
+      {
+        "name": "Prioritize Case",
+        "method": "POST",
+        "path": "/cases/{id}/prioritize",
+        "auth_roles": ["Admin", "Operations"],
+        "response": {"priority_score": "number", "priority_bucket": "string"}
+      },
+      {
+        "name": "Allocate Case",
+        "method": "POST",
+        "path": "/cases/{id}/allocate",
+        "auth_roles": ["Admin", "Operations"],
+        "request": {"mode": "AUTO|MANUAL", "agency_id": "integer optional"},
+        "response": {"assigned_agency_id": "integer", "allocation_score": "number"}
+      },
+      {
+        "name": "Update Case Status",
+        "method": "POST",
+        "path": "/cases/{id}/status",
+        "auth_roles": ["Admin", "Operations", "DCA_User"],
+        "request": {"to_status": "Open|In Progress|Resolved|Closed", "comment": "string"},
+        "response": {"case_id": "integer", "new_status": "string"}
+      },
+      {
+        "name": "Dashboard Summary",
+        "method": "GET",
+        "path": "/dashboard/summary",
+        "auth_roles": ["Admin", "Operations"],
+        "response": {
+          "open_cases": "integer",
+          "in_progress_cases": "integer",
+          "resolved_cases": "integer",
+          "closed_cases": "integer",
+          "total_outstanding_amount": "number",
+          "recovery_rate": "number"
+        }
+      }
+    ]
+  },
+  "basic_html_ui_blueprint": {
+    "pages": [
+      {
+        "name": "Login",
+        "components": ["email", "password", "role-hint", "sign-in button"]
+      },
+      {
+        "name": "Case Intake",
+        "components": ["single-case form", "CSV upload", "validation errors", "submit button"]
+      },
+      {
+        "name": "Case Queue",
+        "components": ["filters", "table", "priority badges", "assign button", "bulk actions"]
+      },
+      {
+        "name": "Case Detail",
+        "components": ["case summary", "status timeline", "remarks", "status update controls"]
+      },
+      {
+        "name": "Dashboard",
+        "components": ["KPI cards", "status distribution chart", "agency performance table"]
+      }
+    ]
+  },
+  "n8n_automation_scaffold": {
+    "workflow_name": "NeuroCollect End-to-End Case Orchestration",
+    "trigger_nodes": [
+      {
+        "name": "Webhook - New Case",
+        "type": "n8n-nodes-base.webhook",
+        "path": "neurocollect/new-case",
+        "method": "POST"
+      },
+      {
+        "name": "Cron - Batch Prioritization",
+        "type": "n8n-nodes-base.cron",
+        "schedule": "every 30 minutes"
+      }
+    ],
+    "processing_nodes": [
+      {
+        "name": "Validate Input",
+        "type": "n8n-nodes-base.function",
+        "purpose": "Check required fields and field formats"
+      },
+      {
+        "name": "Store Case",
+        "type": "n8n-nodes-base.httpRequest",
+        "purpose": "Call Flask API /api/v1/cases"
+      },
+      {
+        "name": "Compute Priority Score",
+        "type": "n8n-nodes-base.function",
+        "purpose": "Apply weighted rule-based scoring"
+      },
+      {
+        "name": "Persist Priority",
+        "type": "n8n-nodes-base.httpRequest",
+        "purpose": "Call Flask API /api/v1/cases/{id}/prioritize"
+      },
+      {
+        "name": "Find Best Agency",
+        "type": "n8n-nodes-base.function",
+        "purpose": "Rank agencies using allocation factors"
+      },
+      {
+        "name": "Allocate Case",
+        "type": "n8n-nodes-base.httpRequest",
+        "purpose": "Call Flask API /api/v1/cases/{id}/allocate"
+      },
+      {
+        "name": "Notify Agency",
+        "type": "n8n-nodes-base.emailSend",
+        "purpose": "Send assignment notification"
+      },
+      {
+        "name": "Audit Log",
+        "type": "n8n-nodes-base.httpRequest",
+        "purpose": "Call Flask API audit endpoint"
+      }
+    ],
+    "exception_paths": [
+      {
+        "condition": "validation_failed",
+        "action": "Send rejection response + audit log"
+      },
+      {
+        "condition": "no_eligible_agency",
+        "action": "Push case to manual allocation queue"
+      },
+      {
+        "condition": "api_failure",
+        "action": "Retry 3 times then create incident"
+      }
+    ],
+    "outputs": [
+      "Case created with priority",
+      "Case allocated to agency",
+      "Notifications sent",
+      "Audit trail updated"
+    ]
+  },
+  "non_functional_requirements": {
+    "security": [
+      "RBAC on all protected endpoints",
+      "PII masking in logs",
+      "TLS in non-local environments",
+      "JWT expiry and refresh policy"
+    ],
+    "performance": {
+      "api_p95_latency_ms": 500,
+      "batch_prioritization_target_cases_per_minute": 500,
+      "dashboard_refresh_interval_seconds": 30
+    },
+    "observability": [
+      "structured JSON logs",
+      "error tracking",
+      "daily data quality checks",
+      "workflow-level n8n execution metrics"
+    ],
+    "deployment": {
+      "local": "Flask + SQLite + n8n",
+      "staging": "Containerized services + managed DB",
+      "production": "Scalable app instances + managed queue + managed DB"
+    }
+  },
+  "delivery_checklist": [
+    "Flask API skeleton generated with listed endpoints",
+    "SQLite schema migration scripts created",
+    "Basic HTML pages wired to API",
+    "n8n workflow imported and connected",
+    "RBAC and auth middleware enabled",
+    "Status lifecycle validations enforced",
+    "Dashboard metrics queries implemented",
+    "README updated with setup and run instructions"
+  ]
+}
